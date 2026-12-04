@@ -14,13 +14,17 @@ import { PushNotificationService } from './core/services/push-notification.servi
 import { SeoService } from './core/services/seo.service';
 import { INSTAGRAM_URL } from './core/constants/social';
 import { ExploreLinksComponent } from './shared/components/explore-links/explore-links.component';
+import { HomeSkeletonComponent } from './shared/components/home-skeleton/home-skeleton.component';
+import { homeSkeletonWhilePending } from './core/utils/boot-skeleton';
 
 @Component({
     selector: 'app-root',
-    imports: [RouterOutlet, RouterLink, IconComponent, ExploreLinksComponent, NavbarComponent, ConfirmDialogComponent, ToastComponent, InstallBannerComponent, CookieBannerComponent, NotificationPermissionBannerComponent],
+    imports: [RouterOutlet, RouterLink, IconComponent, ExploreLinksComponent, NavbarComponent, ConfirmDialogComponent, ToastComponent, InstallBannerComponent, CookieBannerComponent, NotificationPermissionBannerComponent, HomeSkeletonComponent],
     template: `
     <app-navbar [class.hidden]="fullScreen()" />
     <main id="main-content" tabindex="-1" [class.pb-16]="!fullScreen()" class="lg:pb-0">
+      <!-- Returning users land on /home: show its skeleton while authGuard checks the session, not a blank page -->
+      @if (homePending()) { <app-home-skeleton /> }
       <router-outlet />
       @if (showFooter()) {
         <footer class="border-t-2 border-ink mt-8 px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center sm:justify-between"
@@ -64,6 +68,8 @@ export class AppComponent {
   hasActionBar = signal(false);
   /** The /test game fills the phone screen: no site header, bottom bar or footer around it. */
   fullScreen = signal(false);
+  /** The first navigation is heading to /home and nothing is rendered yet. */
+  readonly homePending = homeSkeletonWhilePending(this.router);
 
   constructor() {
     this.router.events

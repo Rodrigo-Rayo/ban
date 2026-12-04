@@ -19,11 +19,17 @@ test.describe('Search page', () => {
 
   test('filter by city works by typing it', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
+    // Act only once the first load has answered (the counter leaves "Buscando…"): on a cold deploy the
+    // page is interactive well before its first results, and that is not what this test is about.
+    await expect(page.locator('[aria-live="polite"]').filter({ hasText: /\d+\+? resultados?/ })).toBeVisible({ timeout: 15000 });
     const city = page.getByRole('combobox', { name: 'Filtrar por provincia o país' });
     await city.click();
     await city.pressSequentially('barce');
-    await page.getByRole('option', { name: 'Barcelona', exact: true }).click();
-    await expect(page).toHaveURL(/city=Barcelona/);
+    // "barce" also offers Barceloneta (Puerto Rico): pick the Spanish province, and match the URL exactly.
+    const barcelona = page.getByRole('option', { name: 'Barcelona', exact: true });
+    await expect(barcelona).toHaveAttribute('aria-selected', 'true');
+    await barcelona.click();
+    await expect(page).toHaveURL(/[?&]city=Barcelona(&|$)/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/barcelona/i);
   });
 });

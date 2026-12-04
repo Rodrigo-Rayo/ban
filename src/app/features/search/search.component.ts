@@ -55,7 +55,8 @@ export class SearchComponent implements OnInit, OnDestroy {
   /** Applied only when the column exists: a stale ?bolos=1 must not claim to filter. */
   readonly gigsFilterOn = computed(() => this.gigsOnly() && this.canFilterGigs());
 
-  loading = signal(false);
+  /** True from the first frame: the first load starts with the query-param subscription, never "0 resultados" first. */
+  loading = signal(true);
   loadingMore = signal(false);
   hasMore = signal(false);
   searchError = signal(false);
@@ -109,11 +110,14 @@ export class SearchComponent implements OnInit, OnDestroy {
     return new Set(parseList(value).map(d => d.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
   }
 
-  async ngOnInit() {
+  ngOnInit() {
     void this.features.has('bandAvailability');
 
-    const { data: { user } } = await this.supabase.auth.getUser();
-    this.isLoggedIn.set(!!user);
+    // Not awaited: the URL must drive the filters from the first frame. Subscribing only after the auth
+    // check let a place picked on a slow first load be reset by the stale first emission of queryParams.
+    this.supabase.auth.getUser()
+      .then(({ data: { user } }) => this.isLoggedIn.set(!!user))
+      .catch(() => this.isLoggedIn.set(false));
 
     const tabTitles: Record<SearchType, string> = {
       musicians: 'Músicos en España: encuentra músico para tu banda',

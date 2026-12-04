@@ -109,3 +109,59 @@ describe('SearchComponent', () => {
     expect(c.initials('')).toBe('?');
   });
 });
+
+describe('SearchComponent on a slow first load', () => {
+  let params: BehaviorSubject<Record<string, string>>;
+  let navigate: jasmine.Spy;
+  let resolveUser: (v: { data: { user: { id: string } | null } }) => void;
+
+  function create(query: Record<string, string>) {
+    params = new BehaviorSubject(query);
+    // A navigation that is still in flight: the URL (and queryParams) has not changed yet.
+    navigate = jasmine.createSpy('navigate').and.returnValue(new Promise(() => {}));
+    const pendingUser = new Promise<{ data: { user: { id: string } | null } }>(r => (resolveUser = r));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { queryParams: params } },
+        { provide: Router, useValue: { navigate } },
+        { provide: SupabaseService, useValue: { auth: { getUser: () => pendingUser }, client: { from: () => builder() } } },
+        { provide: SeoService, useValue: { set: () => {} } },
+        { provide: MediaFeaturesService, useValue: { has: () => Promise.resolve(true), state: () => signal(true).asReadonly() } },
+      ],
+    });
+    TestBed.overrideComponent(SearchComponent, { set: { imports: [], template: '<div></div>' } });
+    const c = TestBed.createComponent(SearchComponent).componentInstance;
+    c.ngOnInit();
+    return c;
+  }
+
+  it('applies the URL filters before the auth check answers', () => {
+    const c = create({ tab: 'bands', city: 'Sevilla' });
+    expect(c.activeTab()).toBe('bands');
+    expect(c.selectedCity()).toBe('Sevilla');
+  });
+
+  it('shows the loading state from the first frame, not "0 resultados"', () => {
+    const c = create({});
+    expect(c.loading()).toBeTrue();
+  });
+
+  it('keeps a place picked while the auth check is still pending', async () => {
+    const c = create({});
+    // The person types "barce" and picks Barcelona before getUser() resolves.
+    c.selectedCity.set('Barcelona');
+    c.filterChanged();
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: jasmine.objectContaining({ city: 'Barcelona' }) }));
+    resolveUser({ data: { user: null } });
+    await new Promise(r => setTimeout(r));
+    expect(c.selectedCity()).toBe('Barcelona');
+    expect(c.isLoggedIn()).toBeFalse();
+  });
+
+  it('still learns that the visitor is signed in', async () => {
+    const c = create({});
+    resolveUser({ data: { user: { id: 'u1' } } });
+    await new Promise(r => setTimeout(r));
+    expect(c.isLoggedIn()).toBeTrue();
+  });
+});
