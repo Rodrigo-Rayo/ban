@@ -1,3 +1,4 @@
+import { hasAuthHash, hasStoredSession } from './core/utils/stored-session';
 import { inject } from '@angular/core';
 import { Router, Routes, UrlSegment } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
@@ -19,6 +20,8 @@ const sectionRedirects: Routes = SECTION_TABS.map(tab => ({
 export const routes: Routes = [
   {
     path: '',
+    // A returning user goes straight to /home: no flash of the public landing while the session restores.
+    canMatch: [() => hasStoredSession() && !hasAuthHash() ? inject(Router).createUrlTree(['/home']) : true],
     loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent),
   },
   {
