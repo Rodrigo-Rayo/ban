@@ -23,6 +23,9 @@ import {
   applicationNoticeBody, applicationReviewedBody, applicationReviewedTitle, vacancyClosedTitle, VACANCY_CLOSED_BODY,
 } from './application-notice';
 import { Band, BandVacancy, BandMember } from '../../../core/models';
+import { bandSeo, eventLine, UpcomingEvent } from './band-seo';
+
+const MAX_UPCOMING_EVENTS = 3;
 import { environment } from '../../../../environments/environment';
 import { posterNameSize } from '../../../core/utils/poster-name';
 import { ListenPlayerComponent } from '../../../shared/components/listen-player/listen-player.component';
@@ -56,6 +59,8 @@ const MAX_MEMBERS = 50;
 })
 export class BandProfileComponent implements OnInit {
   readonly imageSrc = imageSrc;
+  readonly eventLine = eventLine;
+  readonly upcomingEvents = signal<UpcomingEvent[]>([]);
   /** Long names get smaller type so they do not cover the photo. */
   readonly posterNameSize = posterNameSize;
   readonly avatarColor = avatarColor;
@@ -158,17 +163,8 @@ export class BandProfileComponent implements OnInit {
       const band = bandRow as unknown as Band | null;
       this.band.set(band);
       if (band) {
-        this.seo.setProfile(band.name, 'band', band.city, band.description, band.avatar_url ?? undefined);
-        this.seo.injectJsonLd({
-          '@context': 'https://schema.org',
-          '@type': 'MusicGroup',
-          name: band.name,
-          description: band.description || '',
-          image: band.avatar_url || '',
-          url: `${window.location.origin}/bands/${band.id}`,
-          genre: band.genre || '',
-          address: { '@type': 'PostalAddress', addressLocality: band.city || '', addressCountry: 'ES' },
-        });
+        this.applySeo(band, []);
+        void this.loadUpcomingEvents(band);
       } else {
         this.seo.setNotFound();
       }
@@ -219,6 +215,27 @@ export class BandProfileComponent implements OnInit {
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     }, 300);
+  }
+
+  /** Title, description and JSON-LD: the same as the crawler page (api/share.js). */
+  private applySeo(band: Band, events: readonly UpcomingEvent[]) {
+    const { subtitle, description, jsonLd } = bandSeo(band, events);
+    this.seo.setProfile(band.name, 'band', band.city, description, band.avatar_url ?? undefined, undefined, subtitle);
+    this.seo.injectJsonLd(jsonLd);
+  }
+
+  /** The band's next concerts: events created by the same account. */
+  private async loadUpcomingEvents(band: Band) {
+    if (!band.user_id) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const { data, error } = await this.supabase.client.from('events')
+      .select('id, title, venue, city, date, time')
+      .eq('user_id', band.user_id).gte('date', today)
+      .order('date', { ascending: true }).limit(MAX_UPCOMING_EVENTS);
+    if (error || !data?.length || this.band()?.id !== band.id) return;
+    const events = data as UpcomingEvent[];
+    this.upcomingEvents.set(events);
+    this.applySeo(band, events);
   }
 
   private async loadLinked(members: readonly BandMember[]) {

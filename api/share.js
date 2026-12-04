@@ -27,8 +27,10 @@ const TYPES = {
     meta: r => ({ title: r.name, seoTitle: `${r.name}, ${[firstOf(r.instrument), r.city].filter(Boolean).join(' en ') || 'músico'}`, kicker: [r.instrument, r.city].filter(Boolean).join(' · '), text: r.description, image: r.avatar_url }),
   },
   bands: {
-    table: 'bands', cols: 'name,genre,city,description,avatar_url',
-    meta: r => ({ title: r.name, seoTitle: `${r.name}, banda${r.genre ? ' de ' + firstOf(r.genre) : ''}${r.city ? ' en ' + r.city : ''}`, kicker: ['Banda', r.genre, r.city].filter(Boolean).join(' · '), text: r.description, image: r.avatar_url }),
+    // `open_to_gigs` only exists after the bandAvailability SQL: fetchRow retries without it.
+    table: 'bands', cols: 'user_id,name,genre,city,description,avatar_url,spotify_url,youtube_url,soundcloud_url,instagram_url,website_url',
+    optionalCols: 'open_to_gigs',
+    meta: r => ({ title: r.name, seoTitle: `${r.name} · Banda${r.genre ? ' de ' + firstOf(r.genre).toLowerCase() : ''}${r.city ? ' en ' + r.city : ''}`, kicker: ['Banda', r.genre, r.city].filter(Boolean).join(' · '), text: r.description, image: r.avatar_url }),
   },
   venues: {
     table: 'venues', cols: 'name,city,capacity,description,avatar_url,photos',
@@ -43,8 +45,9 @@ const TYPES = {
     meta: r => ({ title: r.name, kicker: ['Local de ensayo', r.city, r.hourly_rate ? `${r.hourly_rate} €/h` : ''].filter(Boolean).join(' · '), text: r.description, image: (r.photos || [])[0] || r.avatar_url }),
   },
   events: {
-    table: 'events', cols: 'title,venue,city,date,time,price,ticket_url,description,image_url',
-    meta: r => ({ title: r.title, seoTitle: [r.title, [formatDate(r.date), r.city].filter(Boolean).join(', ')].filter(Boolean).join(': '), kicker: [formatDate(r.date), r.venue, r.city].filter(Boolean).join(' · '), text: r.description, image: r.image_url, type: 'article' }),
+    // `address` only exists after supabase/2026_10_event_address.sql: fetchRow retries without it.
+    table: 'events', cols: 'user_id,title,venue,city,date,time,price,ticket_url,description,image_url', optionalCols: 'address',
+    meta: r => ({ title: r.title, seoTitle: [r.title, [formatDate(r.date), r.venue, r.city].filter(Boolean).join(', ')].filter(Boolean).join(': '), kicker: [formatDate(r.date), r.venue, r.city].filter(Boolean).join(' · '), text: r.description, image: r.image_url, type: 'article' }),
   },
   shop: {
     table: 'gear_listings', cols: 'title,price,city,description,images',
@@ -65,6 +68,34 @@ function formatDate(iso) {
   return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : '';
 }
 
+/** "2027-04-03" + "22:00:00" → "2027-04-03T22:00:00+02:00": Spain's time, summer or winter, one hour less in the Canaries. */
+// Same list as src/app/core/utils/event-date.ts.
+const CANARY = /palmas|tenerife|canarias|laguna|arrecife|lanzarote|fuerteventura|puerto del rosario|telde|arona|adeje|maspalomas|orotava|gomera|hierro/i;
+
+function startDate(date, time, city) {
+  const t = /^(\d{2}):(\d{2})/.exec(time || '');
+  if (!t || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return date;
+  const madridHourAtNoonUtc = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' })
+    .format(new Date(`${date}T12:00:00Z`));
+  const offset = madridHourAtNoonUtc - 12 - (CANARY.test(city || '') ? 1 : 0);
+  return `${date}T${t[1]}:${t[2]}:00+0${offset}:00`;
+}
+
+/** Meta description. For bands, what someone searching their name wants first: style, city, next gig. */
+function describe(type, row, m, extras) {
+  if (type === 'bands') {
+    const next = extras.events?.[0];
+    const style = row.genre ? `Banda de ${String(row.genre).toLowerCase()}` : 'Banda';
+    return [
+      `${style}${row.city ? ' de ' + row.city : ''}.`,
+      next ? `Próximo concierto: ${[formatDate(next.date), next.venue, next.city].filter(Boolean).join(', ')}.` : '',
+      row.open_to_gigs ? 'Disponible para bolos.' : '',
+      m.text || 'Escúchales y escríbeles en BandYou.',
+    ].filter(Boolean).join(' ');
+  }
+  return [m.kicker, m.text].filter(Boolean).join(' — ') || 'En BandYou, la red musical de España.';
+}
+
 function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -79,6 +110,38 @@ function safeImage(url) {
   return typeof url === 'string' && (url.startsWith(`${SUPABASE_URL}/storage/`) || url.startsWith(SITE)) ? url : DEFAULT_IMAGE;
 }
 
+/** Anonymous REST read. Never name contact_email or phone here. */
+async function restGet(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` }, signal: AbortSignal.timeout(EXTRAS_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${path.split('?')[0]}: HTTP ${res.status}`);
+  return res.json();
+}
+
+const MAX_BAND_EVENTS = 3;
+const EXTRAS_TIMEOUT_MS = 3000;
+
+/**
+ * What a band or concert page shows besides its own row: a band's next concerts and a
+ * concert's band (linked by the user who created both). Best effort: a failure only
+ * means a plainer page.
+ */
+async function fetchExtras(type, row) {
+  if (!UUID.test(row.user_id || '')) return {};
+  try {
+    if (type === 'bands') {
+      const today = new Date().toISOString().slice(0, 10);
+      return { events: await restGet(`events?select=id,title,venue,city,date,time&user_id=eq.${row.user_id}&date=gte.${today}&order=date.asc&limit=${MAX_BAND_EVENTS}`) };
+    }
+    if (type === 'events') {
+      const [band] = await restGet(`bands?select=id,name&user_id=eq.${row.user_id}&limit=1`);
+      return band ? { band } : {};
+    }
+  } catch (err) { console.error('[share] extras', err?.message); }
+  return {};
+}
+
 async function fetchRow(type, id) {
   const def = TYPES[type];
   const get = cols => fetch(`${SUPABASE_URL}/rest/v1/${def.table}?select=${cols}&id=eq.${id}&limit=1`, {
@@ -86,7 +149,8 @@ async function fetchRow(type, id) {
   });
   let res = await get(def.optionalCols ? `${def.cols},${def.optionalCols}` : def.cols);
   // 400 = an optional column does not exist yet in this database.
-  if (res.status === 400 && def.optionalCols) res = await get(def.cols);
+  // 401/403 = the column exists but anon was not granted it yet (supabase/2026_10_private_contact.sql block 3).
+  if ([400, 401, 403].includes(res.status) && def.optionalCols) res = await get(def.cols);
   if (!res.ok) throw new Error(`${def.table}: HTTP ${res.status}`);
   const rows = await res.json();
   return rows[0] || null;
@@ -110,13 +174,15 @@ const SCHEMA_FOR = { musicians: 'Person', bands: 'MusicGroup', venues: 'MusicVen
  * The same facts the app shows, as plain HTML inside <app-root> for crawlers that do not
  * run JavaScript (AI assistants). Angular replaces it on boot, so people never see it.
  */
-function botBody(type, row, m, url) {
+function botBody(type, row, m, url, extras = {}) {
   const province = PROVINCE_BY_SLUG.get(slugify(row.city || '')) || '';
   const links = (HUB_FOR[type] ? HUB_FOR[type](row) : []).map(([hub, label]) =>
     `<a href="/${hub}${province ? '/' + slugify(province) : ''}">${escapeHtml(label)}${province ? ' en ' + escapeHtml(province) : ''}</a>`);
   const more = `<p>${[...links, '<a href="/feed">Se busca</a>', '<a href="/">BandYou, la red musical de España</a>'].join(' · ')}</p>`;
   return `<main><p>${escapeHtml(m.kicker || '')}</p><h1>${escapeHtml(m.title)}</h1>`
     + (m.text ? `<p>${escapeHtml(clip(m.text, 1200))}</p>` : '')
+    + (extras.events?.length ? `<h2>Próximos conciertos</h2><ul>${extras.events.map(e => `<li><a href="/events/${escapeHtml(e.id)}">${escapeHtml(e.title)}</a>: ${escapeHtml([formatDate(e.date), e.venue, e.city].filter(Boolean).join(' · '))}</li>`).join('')}</ul>` : '')
+    + (extras.band ? `<p>Toca <a href="/bands/${escapeHtml(extras.band.id)}">${escapeHtml(extras.band.name)}</a>.</p>` : '')
     + `<p><a href="${escapeHtml(url)}">Ver en BandYou</a> (escribir mensaje, guardar, compartir).</p>${more}</main>`;
 }
 
@@ -129,17 +195,32 @@ function eventOffers(row, url) {
   return { offers: { '@type': 'Offer', url: /^https?:\/\//i.test(row.ticket_url || '') ? row.ticket_url : url, price: amount.replace(',', '.'), priceCurrency: 'EUR' } };
 }
 
-function botJsonLd(type, row, m, url) {
+/** The band's own pages (Spotify, Instagram…) so Google can tie the profile to them. */
+function sameAs(row) {
+  return ['spotify_url', 'youtube_url', 'soundcloud_url', 'instagram_url', 'website_url']
+    .map(k => String(row[k] || '').trim()).filter(u => /^https:\/\/[^\s"<>]+$/i.test(u));
+}
+
+function eventLd(e, url, extra = {}) {
+  return { '@type': 'Event', name: e.title, startDate: startDate(e.date, e.time, e.city), eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', url, ...extra,
+    location: { '@type': 'Place', name: e.venue || e.city || 'España',
+      address: { '@type': 'PostalAddress', ...(e.address ? { streetAddress: e.address } : {}), addressLocality: e.city || '', addressCountry: 'ES' } } };
+}
+
+function botJsonLd(type, row, m, url, extras = {}) {
   const image = safeImage(m.image);
   const pic = image === DEFAULT_IMAGE ? {} : { image };
   let ld = null;
   if (type === 'events') {
-    ld = { '@type': 'Event', name: row.title, startDate: row.time ? `${row.date}T${row.time}` : row.date, eventStatus: 'https://schema.org/EventScheduled',
-      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', ...pic, ...eventOffers(row, url),
-      location: { '@type': 'Place', name: row.venue || row.city || 'España', address: { '@type': 'PostalAddress', addressLocality: row.city || '', addressCountry: 'ES' } } };
+    const band = extras.band ? { '@type': 'MusicGroup', name: extras.band.name, url: `${SITE}/bands/${extras.band.id}` } : null;
+    ld = eventLd(row, url, { ...pic, ...eventOffers(row, url), ...(band ? { performer: band, organizer: band } : {}) });
   } else if (SCHEMA_FOR[type]) {
+    const links = type === 'bands' ? sameAs(row) : [];
     ld = { '@type': SCHEMA_FOR[type], name: m.title, ...pic,
-      ...(type === 'bands' && row.genre ? { genre: row.genre } : {}),
+      ...(type === 'bands' && row.genre ? { genre: String(row.genre).split(',').map(g => g.trim()).filter(Boolean) } : {}),
+      ...(links.length ? { sameAs: links } : {}),
+      ...(extras.events?.length ? { event: extras.events.map(e => eventLd(e, `${SITE}/events/${e.id}`)) } : {}),
       ...(row.city ? { address: { '@type': 'PostalAddress', addressLocality: row.city, addressCountry: 'ES' } } : {}) };
   }
   if (!ld) return '';
@@ -256,12 +337,13 @@ module.exports = async function handler(req, res) {
     return res.end(setMeta(html, { title: 'Página no encontrada · BandYou', description: 'Este contenido ya no está disponible en BandYou.', url, image: DEFAULT_IMAGE, noindex: true }));
   }
 
+  const extras = await fetchExtras(type, row);
   const m = TYPES[type].meta(row);
-  const description = clip([m.kicker, m.text].filter(Boolean).join(' — ') || 'En BandYou, la red musical de España.', 200);
+  const description = clip(describe(type, row, m, extras), 200);
   res.statusCode = 200;
   res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
   const page = setMeta(html, { title: `${clip(m.seoTitle || m.title, 70)} · BandYou`, description, url, image: safeImage(m.image), type: m.type })
-    .replace('<app-root></app-root>', () => `<app-root>${botBody(type, row, m, url)}</app-root>`)
-    .replace('</head>', () => `${botJsonLd(type, row, m, url)}</head>`);
+    .replace('<app-root></app-root>', () => `<app-root>${botBody(type, row, m, url, extras)}</app-root>`)
+    .replace('</head>', () => `${botJsonLd(type, row, m, url, extras)}</head>`);
   res.end(page);
 };

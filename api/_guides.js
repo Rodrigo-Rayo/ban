@@ -468,8 +468,8 @@ const GUIDES = [
   {
     slug: 'locales-de-ensayo-madrid',
     updated: '2026-11-02',
-    title: 'Locales de ensayo en Madrid: precios por horas y por meses',
-    description: 'Cuánto cuesta un local de ensayo en Madrid por horas o por meses, con precios publicados por salas reales, y qué mirar si buscas uno barato o con acceso 24 horas.',
+    title: 'Locales de ensayo en Madrid: precios 2026 por horas y por meses',
+    description: 'Locales de ensayo en Madrid desde unos 10 € la hora o 210 € al mes: precios publicados por salas reales en 2026 y qué mirar si buscas uno barato o con acceso 24 horas.',
     h1: 'Locales de ensayo en Madrid: precios por horas y por meses',
     answer: 'En noviembre de 2026, las salas de ensayo de Madrid que hemos consultado publican precios de unos 10 a 21 euros la hora para una banda, más en salas premium. Por meses, las tarifas que hemos encontrado empiezan en unos 210 euros en local compartido y 275 euros en local completo, y hay locales sin equipar desde 260 euros, aunque hay pocos datos publicados.',
     sections: [

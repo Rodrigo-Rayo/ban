@@ -28,11 +28,11 @@ const KINDS = {
   'busco-banda': {
     label: 'Busco banda',
     h1: p => `Busco banda ${en(p)}`,
-    title: p => `Busco banda ${en(p)}: grupos que buscan músicos`,
-    description: p => `Bandas ${de(p)} que buscan guitarra, batería, bajo, voz o teclados. Mira los anuncios de «Se busca» y escribe gratis a la banda en BandYou.`,
+    title: p => `Busco banda ${en(p)}: grupos que buscan músicos, gratis`,
+    description: p => `¿Tocas y buscas grupo ${en(p)}? Bandas ${de(p)} que buscan guitarra, batería, bajo, voz o teclados. Escríbeles gratis y sin intermediarios en BandYou.`,
     counted: (p, n, month) => ({
-      title: `Busco banda ${en(p)}: ${n} grupos y anuncios`,
-      description: `${n} bandas y anuncios de grupos que buscan músico ${en(p)}, actualizado en ${month}. Mira quién necesita guitarra, batería, bajo o voz y escríbeles gratis.`,
+      title: `Busco banda ${en(p)}: ${n} grupos y anuncios, gratis`,
+      description: `¿Tocas y buscas grupo ${en(p)}? ${n} bandas y anuncios de grupos que buscan guitarra, batería, bajo o voz, actualizado en ${month}. Escríbeles gratis y sin intermediarios.`,
     }),
     intro: p => `Si tocas y buscas grupo ${en(p)}, aquí tienes las bandas que han publicado que necesitan músico y las que ya están en BandYou. Escríbeles directamente, es gratis. Si no ves lo tuyo, publica tu propio anuncio «Busco banda» y crea tu perfil para que las bandas te encuentren.`,
     count: { table: 'bands', filter: REAL, postTypes: ['band_seeking_musician'] },
@@ -100,11 +100,11 @@ const KINDS = {
   bandas: {
     label: 'Bandas',
     h1: p => `Bandas y grupos de música ${en(p)}`,
-    title: p => `Bandas y grupos de música ${en(p)}`,
-    description: p => `Bandas y grupos musicales ${de(p)} en BandYou: estilos, formación y si buscan músico o bolos. Escríbeles gratis.`,
+    title: p => `Grupos de música ${en(p)}: bandas con perfil y contacto`,
+    description: p => `Conoce las bandas y grupos musicales ${de(p)}: su estilo, si buscan músico y si tocan en bolos. Escríbeles gratis en BandYou.`,
     counted: (p, n, month) => ({
-      title: `Bandas y grupos de música ${en(p)}: ${n} grupos`,
-      description: `${n} bandas y grupos ${en(p)} en BandYou, actualizado en ${month}: estilos, formación y si buscan músico o bolos. Escríbeles gratis.`,
+      title: `Grupos de música ${en(p)}: ${n} bandas con perfil y contacto`,
+      description: `Conoce ${n} bandas y grupos musicales ${de(p)}: su estilo, si buscan músico y si tocan en bolos. Actualizado en ${month}. Escríbeles gratis en BandYou.`,
     }),
     intro: p => `Grupos musicales ${de(p)} con perfil en BandYou: bandas de rock, pop, metal, indie, punk, flamenco, versiones y más. Algunos buscan músico, otros están disponibles para bolos: entra en su perfil para ver qué necesitan y escribirles.`,
     count: { table: 'bands', filter: REAL },

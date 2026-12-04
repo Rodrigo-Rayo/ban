@@ -36,3 +36,29 @@ describe('SeoService unread title', () => {
     expect(title.getTitle()).toBe('(99+) Mensajes · BandYou');
   });
 });
+
+describe('SeoService page titles Google reads', () => {
+  let seo: SeoService;
+  let title: Title;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    seo = TestBed.inject(SeoService);
+    title = TestBed.inject(Title);
+  });
+
+  it('event title carries date, venue and city like the crawler page', () => {
+    seo.setEvent('INTERLUDIO tributo a Robe', '2027-04-03', 'Madrid', undefined, undefined, 'Ambigú Teatro Montalvo');
+    expect(title.getTitle()).toBe('INTERLUDIO tributo a Robe: 3 abr 2027, Ambigú Teatro Montalvo, Madrid · BandYou');
+  });
+
+  it('event title without venue or date keeps what it has', () => {
+    seo.setEvent('Bolo', '', 'Sevilla');
+    expect(title.getTitle()).toBe('Bolo: Sevilla · BandYou');
+  });
+
+  it('band title can say its style', () => {
+    seo.setProfile('Los Test', 'band', 'Madrid', undefined, undefined, undefined, 'Banda de rock');
+    expect(title.getTitle()).toBe('Los Test · Banda de rock en Madrid · BandYou');
+  });
+});

@@ -319,6 +319,24 @@
         </section>
         }
 
+        @if (upcomingEvents().length > 0) {
+        <section aria-labelledby="band-events-title">
+          <div class="flex items-center justify-between gap-3 border-t border-dark-600 pt-3 mb-3">
+            <h2 id="band-events-title" class="font-display text-2xl leading-none">Próximos conciertos</h2>
+          </div>
+          <ul class="space-y-2">
+            @for (e of upcomingEvents(); track e.id) {
+              <li>
+                <a [routerLink]="['/events', e.id]" class="card-flat block p-3 hover:border-ink transition-colors">
+                  <span class="block font-semibold text-ink">{{ e.title }}</span>
+                  <span class="block font-mono text-[11px] font-bold uppercase tracking-wide text-ink-muted mt-1">{{ eventLine(e) }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+        }
+
         @if (members().length > 0) {
         <section id="formacion" class="scroll-mt-24">
           @if (inviteNudge()) {

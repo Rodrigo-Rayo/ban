@@ -1,4 +1,5 @@
 import { Injectable, inject, DOCUMENT } from '@angular/core';
+import { shortEventDate } from '../utils/event-date';
 import { Title, Meta } from '@angular/platform-browser';
 
 import { ActivatedRouteSnapshot, NavigationEnd, NavigationStart, Router } from '@angular/router';
@@ -128,7 +129,11 @@ export class SeoService {
    * Sets meta tags for an event page. Falls back to a description that
    * includes the human-readable date and city when no description is provided.
    */
-  setEvent(title: string, date: string, city?: string, description?: string, url?: string) {
+  setEvent(title: string, date: string, city?: string, description?: string, url?: string, venue?: string) {
+    // Same title as the crawler page (api/share.js): what, when and where.
+    const when = [shortEventDate(date), venue, city].filter(Boolean).join(', ');
+    const full = when ? `${title}: ${when}` : title;
+    const pageTitle = full.length > MAX_EVENT_TITLE ? full.slice(0, MAX_EVENT_TITLE - 1).trimEnd() + '…' : full;
     let humanDate = '';
     if (date) {
       try {
@@ -140,7 +145,7 @@ export class SeoService {
     const desc = description
       ? truncate(description)
       : `${title}${humanDate ? ' · ' + humanDate : ''}${city ? ' en ' + city : ''} — BandYou`;
-    this.set({ title, description: desc, url, type: 'website' });
+    this.set({ title: pageTitle, description: desc, url, type: 'website' });
   }
 
   setListing(title: string, price: number, city?: string, url?: string, image?: string) {
@@ -204,6 +209,9 @@ function pathOf(url: string): string {
 }
 
 /** Trims to the meta-description budget on a word boundary. */
+/** api/share.js clips crawler titles to the same length. */
+const MAX_EVENT_TITLE = 70;
+
 function truncate(text: string): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length <= DESCRIPTION_MAX) return clean;

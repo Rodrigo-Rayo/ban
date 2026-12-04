@@ -1,4 +1,5 @@
 import { HubLinkComponent } from '../../../shared/components/hub-link/hub-link.component';
+import { eventStartDate } from '../../../core/utils/event-date';
 import { MediaUploadService } from '../../../core/services/media-upload.service';
 import { ReportLinkComponent } from '../../../shared/components/report-link/report-link.component';
 import { CommentsComponent } from '../../../shared/components/comments/comments.component';
@@ -153,14 +154,14 @@ export class EventDetailComponent implements OnInit {
         this.story.prepare();
         void this.loadRelated(data);
         void this.loadOrganizer(data.user_id);
-        this.seo.setEvent(data.title, data.date, data.city, data.description ?? undefined);
+        this.seo.setEvent(data.title, data.date, data.city, data.description ?? undefined, undefined, data.venue);
         this.seo.injectJsonLd({
           '@context': 'https://schema.org',
           '@type': 'Event',
           name: data.title,
           description: data.description || '',
-          startDate: data.time ? `${data.date}T${data.time}` : data.date,
-          endDate: data.time ? `${data.date}T${data.time}` : data.date,
+          startDate: eventStartDate(data.date, data.time, data.city),
+          endDate: eventStartDate(data.date, data.time, data.city),
           eventStatus: 'https://schema.org/EventScheduled',
           eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
           ...(data.image_url ? { image: data.image_url } : {}),
