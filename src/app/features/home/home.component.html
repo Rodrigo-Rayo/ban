@@ -94,6 +94,7 @@
                 <span class="flex items-center gap-2 mt-1 min-w-0">
                   <span [class]="item.stampClass + ' shrink-0'">{{ item.stampLabel }}</span>
                   <span class="meta truncate min-w-0">{{ item.meta }}</span>
+                  @if (item.ago) { <span class="meta shrink-0 whitespace-nowrap">{{ item.meta ? '· ' : '' }}{{ item.ago }}</span> }
                 </span>
               </span>
               <app-icon name="arrow-right" [size]="18" class="shrink-0 text-ink-muted group-hover:text-primary-500 group-hover:translate-x-1 transition-transform"/>

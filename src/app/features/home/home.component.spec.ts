@@ -152,6 +152,14 @@ describe('HomeComponent', () => {
       expect(component.seBuscaItems()[0].title).toBe('B');
     });
 
+    it('keeps the age apart from the author and city so a phone never cuts it', () => {
+      component.recentVacancies.set([]);
+      component.recentPosts.set([post('p1', 'collab', 'Ana', new Date(Date.now() - 2 * 3600_000).toISOString())]);
+      const item = component.seBuscaItems()[0];
+      expect(item.meta).toBe('Madrid');
+      expect(item.ago).toBe('hace 2 h');
+    });
+
     it('caps the list at five rows', () => {
       component.recentPosts.set(['1', '2', '3', '4', '5', '6', '7'].map(i => post(i, 'collab', 'P' + i)));
       expect(component.seBuscaItems().length).toBe(5);

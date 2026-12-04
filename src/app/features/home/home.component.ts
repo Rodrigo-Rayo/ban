@@ -31,7 +31,11 @@ export interface NewPerson { key: string; id: string; name: string; city: string
 interface HomeProfile { id?: string; name: string; city?: string | null; avatar_url?: string | null; }
 
 /** One row of the merged "Se busca" list (band vacancies + board posts). */
-export interface SeBuscaItem { id: string; title: string; stampClass: string; stampLabel: string; instrument: string | null; meta: string; link: unknown[]; }
+export interface SeBuscaItem {
+  id: string; title: string; stampClass: string; stampLabel: string; instrument: string | null; meta: string; link: unknown[];
+  /** "hace 2 h": kept apart from `meta` so it never gets cut on a phone. */
+  ago?: string;
+}
 
 /**
  * A slide of the "Destacado" carousel. Today it is filled from real content
@@ -214,6 +218,7 @@ export class HomeComponent implements OnInit {
         stampLabel: askLabel('vacancy', v.instrument),
         instrument: v.instrument,
         meta: [v.genre || v.bands!.genre, v.bands!.city].filter(Boolean).join(' · '),
+        ago: v.created_at ? timeAgo(v.created_at) : undefined,
         link: ['/bands', v.bands!.id],
       }));
     const bandsWithVacancy = new Set(vacancies.map(v => v.title.toLowerCase()));
@@ -228,7 +233,8 @@ export class HomeComponent implements OnInit {
         stampClass: askStampClass(p.type as PostType),
         stampLabel: askLabel(p.type as PostType, p.instrument),
         instrument: p.instrument,
-        meta: [p.title?.trim() ? p.author_name : null, p.city, timeAgo(p.created_at)].filter(Boolean).join(' · '),
+        meta: [p.title?.trim() ? p.author_name : null, p.city].filter(Boolean).join(' · '),
+        ago: timeAgo(p.created_at),
         link: ['/posts', p.id],
       }));
     return [...vacancies, ...posts]
