@@ -32,7 +32,9 @@ export function resetLandingSkip(): void { landingSkipped = false; }
 
 export const routes: Routes = [
   {
-    path: '',
+    // 'full' matters: a prefix '' route matches every URL, so its canMatch would run on any first
+    // navigation and send a returning user who opened /search, a profile or a shared link to /home.
+    path: '', pathMatch: 'full',
     // A returning user goes straight to /home: no flash of the public landing while the session restores.
     canMatch: [skipLandingOnce],
     loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent),
