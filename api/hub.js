@@ -9,6 +9,7 @@
 // posts as links, FAQ and JSON-LD. vercel.json rewrites the paths here.
 const { nearbyProvinces } = require('./_nearby');
 const { SITE, PROVINCES, PROVINCE_BY_SLUG, slugify, escapeHtml: h, clip, safeImage, shortDate, today } = require('./_seo-data');
+const { INSTRUMENT_TIPS, GENERIC_TIPS, INSTRUMENT_INTRO, INSTRUMENT_FAQ } = require('./_instrument-content');
 const { KINDS, kindCounts, INSTRUMENTS, INSTRUMENT_BY_SLUG, MIN_INSTRUMENT_RESULTS, instrumentResults, instrumentCounts, GENRES, GENRE_BY_SLUG, genreResults, genreCounts } = require('./_seo-kinds');
 const { page } = require('./_seo-layout');
 
@@ -165,15 +166,7 @@ ${provinceList(`/${kind}`, counts, prov)}
   };
 }
 
-/** What a band should say in its ad to find each instrument: practical, specific, no invented facts. */
-const INSTRUMENT_TIPS = {
-  guitarrista: ['Di si buscáis guitarra rítmica, solista o las dos, y si es eléctrica o acústica.', 'Nombra dos o tres bandas de referencia: dice más del sonido que cualquier etiqueta de estilo.', 'Aclara si hay temas propios, versiones o ambos, y si toca componer.'],
-  bajista: ['Di el estilo y si el bajo va con púa, con dedos o slap: cambia mucho el perfil.', 'Si hay contrabajo o bajo de cinco cuerdas en algún tema, dilo desde el principio.', 'Cuenta si el bajista también haría coros.'],
-  bateria: ['Di si el local ya tiene batería montada: muchos baterías solo llevan platos, caja y pedal.', 'Indica cuántos días a la semana ensayáis y a qué hora: la batería es el instrumento más difícil de mover.', 'Si tocáis con claqueta o secuencias, avísalo.'],
-  cantante: ['Di si buscáis voz principal o coros, y en qué idioma se canta.', 'Si tenéis temas grabados, enlázalos para que pueda ver si encaja con su registro.', 'Aclara si las letras ya están escritas o si el cantante también compondría.'],
-  teclista: ['Di si basta con un teclado o hacen falta sintetizadores, órgano o samples.', 'Indica si el local tiene teclado o amplificación para él.', 'Cuenta si hay partes con secuencias o arreglos que tenga que preparar.'],
-  pianista: ['Di si es para banda, dúo, coro o acompañamiento, y si hay piano en el local.', 'Indica el repertorio: clásico, jazz, pop, canción de autor…', 'Si es para bolos, di cuántos al mes y si son pagados.'],
-};
+
 /** Free tools (SPA pages) linked from the server-rendered pages so Google finds them from pages it already ranks. */
 const TUNER_BY_INSTRUMENT = { guitarrista: '/afinador/guitarra', bajista: '/afinador/bajo' };
 function toolsLinks(slug) {
@@ -181,7 +174,6 @@ function toolsLinks(slug) {
   return `<h2>Herramientas gratis para ensayar</h2>
 <ul class="provinces"><li><a class="has" href="${tuner || '/afinador'}">Afinador online${tuner === '/afinador/bajo' ? ' de bajo' : tuner ? ' de guitarra' : ''}</a></li><li><a class="has" href="/metronomo">Metrónomo online</a></li></ul>`;
 }
-const GENERIC_TIPS = ['Di el estilo, dos o tres bandas de referencia y si hay temas propios o versiones.', 'Indica en qué zona ensayáis, cuántos días a la semana y si tenéis local.', 'Cuenta qué nivel buscáis y si hay bolos a la vista.'];
 
 async function instrumentPage(slug, provSlug) {
   const inst = INSTRUMENT_BY_SLUG.get(slug);
@@ -196,9 +188,13 @@ async function instrumentPage(slug, provSlug) {
     [`¿Dónde encuentro un ${inst.one} ${where}?`, `En BandYou puedes ver los ${inst.many} ${where} con perfil o anuncio, sus estilos y su provincia, y escribirles gratis por mensaje. Si no ves a quien buscas, publica un anuncio en «Se busca» con el estilo, los días de ensayo y si tenéis local.`],
     [`¿Qué pongo en el anuncio para encontrar ${inst.one}?`, `Lo que más ayuda: el estilo con dos o tres bandas de referencia, la zona y los días de ensayo, si tenéis local y si hay temas propios o bolos. Un anuncio concreto recibe menos mensajes, pero de gente que encaja.`],
     [`¿Cómo hago la primera prueba con un ${inst.one}?`, `Pasadle antes dos o tres temas para que los prepare, quedad en el local una hora y hablad después de horarios, objetivos y gastos del local. Mejor saberlo el primer día que al tercer mes.`],
+    ...(INSTRUMENT_FAQ[slug] || []),
     ['¿Cuesta algo?', 'No. Crear el perfil, publicar anuncios y enviar mensajes en BandYou es gratis.'],
   ];
   const tips = INSTRUMENT_TIPS[slug] || GENERIC_TIPS;
+  const intro = INSTRUMENT_INTRO[slug] || [];
+  // The real count (the lists below are capped at 40): people and ads that mention the instrument.
+  const inTitle = prov ? counts.get(slug).get(prov) || 0 : sum(counts.get(slug));
   const provinces = [...counts.get(slug)].filter(([p, n]) => n >= MIN_INSTRUMENT_RESULTS && p !== prov && PROVINCE_BY_SLUG.has(slugify(p)));
   const body = `${crumbsHtml(crumbs)}
 <p class="kicker">BandYou · ${prov ? h(prov) : 'Toda España'}</p>
@@ -210,6 +206,7 @@ ${people.length ? `<h2>${h(inst.many.charAt(0).toUpperCase() + inst.many.slice(1
 ${bands.length ? `<h2>Bandas que buscan ${h(inst.one)}</h2><ul class="grid">${bands.map(card).join('')}</ul>` : ''}
 ${total ? '' : `<div class="empty"><p><strong>Todavía no hay ${h(inst.many)} ${h(where)}.</strong> Publica un anuncio y te encontrarán quienes busquen en tu zona.</p></div>`}
 ${nearbyLinks(`/busco/${slug}`, counts.get(slug), prov, total)}
+${intro.length ? `<h2>Qué tener en cuenta al buscar ${h(inst.one)}</h2>${intro.map(p => `<p>${h(p)}</p>`).join('')}` : ''}
 <h2>Cómo encontrar ${h(inst.one)} más rápido</h2>
 <ul class="tips">${tips.map(t => `<li>${h(t)}</li>`).join('')}</ul>
 ${faqHtml(faq)}
@@ -220,8 +217,12 @@ ${provinces.length ? `<h2>Busco ${h(inst.one)} en otras provincias</h2><ul class
 <ul class="provinces"><li><a class="has" href="/busco-musicos${prov ? `/${provSlug}` : ''}">Busco músicos ${h(where)}</a></li><li><a class="has" href="/guias/como-encontrar-musicos-para-tu-banda">Guía para encontrar músicos</a></li></ul>`;
   return {
     path, body,
-    title: `Busco ${inst.one} ${where}: ${inst.many} para tu banda | BandYou`,
-    description: `${inst.many.charAt(0).toUpperCase()}${inst.many.slice(1)} ${where} en BandYou: mira sus perfiles y estilos y escríbeles gratis para formar banda o cubrir un bolo.`,
+    title: inTitle >= MIN_COUNT_IN_TITLE
+      ? `Busco ${inst.one} ${where}: ${inTitle} ${inst.many} y anuncios | BandYou`
+      : `Busco ${inst.one} ${where}: ${inst.many} para tu banda | BandYou`,
+    description: inTitle >= MIN_COUNT_IN_TITLE
+      ? `${inTitle} ${inst.many} y anuncios ${where} en BandYou, actualizado en ${monthYear()}. Mira sus perfiles y estilos y escríbeles gratis para formar banda o cubrir un bolo.`
+      : `${inst.many.charAt(0).toUpperCase()}${inst.many.slice(1)} ${where} en BandYou: mira sus perfiles y estilos y escríbeles gratis para formar banda o cubrir un bolo.`,
     jsonLd: [breadcrumb(crumbs), faqLd(faq), ...(total ? [{ '@type': 'ItemList', name: `Busco ${inst.one} ${where}`,
       itemListElement: [...people, ...bands].slice(0, 30).map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + it.href, name: clip(it.title, 70) })) }] : [])],
     noindex: total < MIN_INSTRUMENT_RESULTS,
