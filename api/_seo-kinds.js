@@ -106,12 +106,13 @@ const KINDS = {
       title: `Bandas y grupos de música ${en(p)}: ${n} grupos`,
       description: `${n} bandas y grupos ${en(p)} en BandYou, actualizado en ${month}: estilos, formación y si buscan músico o bolos. Escríbeles gratis.`,
     }),
-    intro: p => `Grupos musicales ${de(p)} con perfil en BandYou. Algunos buscan músico, otros están disponibles para bolos: entra en su perfil para ver qué necesitan y escribirles.`,
+    intro: p => `Grupos musicales ${de(p)} con perfil en BandYou: bandas de rock, pop, metal, indie, punk, flamenco, versiones y más. Algunos buscan músico, otros están disponibles para bolos: entra en su perfil para ver qué necesitan y escribirles.`,
     count: { table: 'bands', filter: REAL },
     noun: 'bandas',
     items: city => list('bands', 'id,name,city,genre,avatar_url', { city, filter: REAL, limit: 40 })
       .then(rows => rows.map(person('bands', b => [b.genre, b.city].filter(Boolean).join(' · ')))),
     faq: p => [
+      [`¿Qué grupos de música hay ${en(p)}?`, `Aquí tienes los grupos musicales ${de(p)} registrados en BandYou, los más recientes primero, con su estilo y provincia. Más abajo puedes verlos por estilo o por provincia.`],
       [`¿Cómo contrato a una banda ${en(p)}?`, 'Entra en el perfil de la banda y escríbeles por mensaje. Muchas marcan si están disponibles para bolos.'],
       ['¿Cómo registro mi banda?', 'Crea un perfil de banda gratis con vuestro estilo, provincia y formación.'],
     ],

@@ -94,14 +94,14 @@ async function instrumentLinks(prov, currentSlug) {
 }
 
 /** "Rock", "Pop"…: only pages with enough to show. */
-async function genreLinks(prov, currentSlug) {
+async function genreLinks(prov, currentSlug, heading = 'Por estilo') {
   const counts = await genreCounts();
   const links = GENRES.filter(g => g.slug !== currentSlug).map(g => {
     const byProv = counts.get(g.slug);
     return { g, n: prov ? byProv.get(prov) || 0 : sum(byProv) };
   }).filter(x => x.n >= MIN_INSTRUMENT_RESULTS)
     .map(({ g, n }) => `<li><a class="has" href="/estilo/${g.slug}${prov ? '/' + slugify(prov) : ''}">${h(g.label.charAt(0).toUpperCase() + g.label.slice(1))}</a> <span class="n">(${n})</span></li>`);
-  return links.length ? `<h2>Por estilo${prov ? ` en ${h(prov)}` : ''}</h2><ul class="provinces">${links.join('')}</ul>` : '';
+  return links.length ? `<h2>${h(heading)}${prov ? ` en ${h(prov)}` : ''}</h2><ul class="provinces">${links.join('')}</ul>` : '';
 }
 
 async function kindPage(kind, provSlug) {
@@ -112,7 +112,8 @@ async function kindPage(kind, provSlug) {
   const [found, counts, others, byInstrument, byGenre] = await Promise.all([
     def.items(prov), kindCounts(kind), otherKinds(kind, prov),
     kind === 'busco-musicos' || kind === 'musicos' ? instrumentLinks(prov) : '',
-    ['busco-banda', 'busco-musicos', 'bandas', 'musicos'].includes(kind) ? genreLinks(prov) : '',
+    ['busco-banda', 'busco-musicos', 'bandas', 'musicos'].includes(kind)
+      ? genreLinks(prov, undefined, kind === 'bandas' ? 'Grupos de música por estilo' : 'Por estilo') : '',
   ]);
   // The same ad posted twice is listed once; two people with the same name are not the same.
   const seen = new Set();

@@ -68,7 +68,11 @@
         { "q": "¿Cuál es la afinación estándar de la guitarra?", "a": "De la sexta cuerda (la más grave) a la primera: Mi2, La2, Re3, Sol3, Si3 y Mi4. En cifrado americano: E A D G B E." },
         { "q": "¿Cómo afino en Drop D?", "a": "Elige «Guitarra Drop D» en el selector: es la afinación estándar con la sexta cuerda bajada un tono, de Mi a Re (Re2). Las otras cinco cuerdas no cambian." },
         { "q": "¿Sirve para guitarra eléctrica?", "a": "Sí. Puedes tocarla desenchufada cerca del micrófono o con el ampli a volumen moderado y sin efectos (distorsión, chorus o delay confunden al afinador)." },
-        { "q": "¿Por qué se desafina la guitarra tan rápido?", "a": "Las cuerdas nuevas estiran durante los primeros días, y los cambios de temperatura y humedad mueven la madera. Afina siempre antes de tocar y, con cuerdas nuevas, estíralas un poco con la mano y vuelve a afinar." }
+        { "q": "¿Por qué se desafina la guitarra tan rápido?", "a": "Las cuerdas nuevas estiran durante los primeros días, y los cambios de temperatura y humedad mueven la madera. Afina siempre antes de tocar y, con cuerdas nuevas, estíralas un poco con la mano y vuelve a afinar." },
+        { "q": "¿Cómo afinar la guitarra sin afinador, de oído?", "a": "Con la sexta cuerda afinada, pisa el quinto traste: esa nota (La) debe sonar igual que la quinta cuerda al aire. Repite el truco del quinto traste para pasar de la quinta a la cuarta y de la cuarta a la tercera. De la tercera a la segunda se pisa el cuarto traste, y de la segunda a la primera, otra vez el quinto. Funciona, pero los errores se acumulan: con el afinador es más rápido y exacto." },
+        { "q": "¿Sirve para afinar la guitarra española o clásica?", "a": "Sí. La guitarra española usa la misma afinación estándar (Mi La Re Sol Si Mi). Las cuerdas de nailon tardan más en asentarse que las de acero, así que con cuerdas nuevas tendrás que afinar varias veces los primeros días." },
+        { "q": "¿Qué es el La 440 y debo cambiarlo?", "a": "Es la referencia de afinación: el La central vibra a 440 Hz. Es el estándar y lo normal es dejarlo así. Solo cámbialo en «Ajustes» si vas a tocar con un piano, una grabación o un grupo afinado a otra referencia, como 442 Hz." },
+        { "q": "¿Cada cuánto hay que cambiar las cuerdas de la guitarra?", "a": "Depende de cuánto toques: si tocas a diario, cada uno o dos meses; si tocas de vez en cuando, cada tres o cuatro. Si la guitarra no se mantiene afinada, suena apagada o las cuerdas están oscuras o rugosas, toca cambiarlas." }
       ]
     },
     {

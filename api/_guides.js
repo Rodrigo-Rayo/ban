@@ -387,9 +387,10 @@ const GUIDES = [
   },
   {
     slug: 'buscar-compositor-de-canciones',
-    title: 'Buscar compositor de canciones: dónde y cómo acordarlo',
+    updated: '2026-12-04',
+    title: 'Busco compositor de canciones: dónde encontrarlo y cómo acordarlo',
     description: 'Cómo encontrar un compositor o letrista para tus canciones, qué pedirle antes de empezar y cómo dejar por escrito el reparto de derechos.',
-    h1: 'Cómo encontrar un compositor para tus canciones',
+    h1: 'Busco compositor de canciones: cómo encontrarlo',
     answer: 'Para encontrar un compositor de canciones, decide primero qué necesitas (música, letra, arreglos o producción), escucha trabajos anteriores y publica un anuncio concreto con el estilo y el uso que le vas a dar al tema. Antes de empezar, dejad por escrito qué parte de la canción corresponde a cada uno.',
     sections: [
       {
@@ -414,6 +415,26 @@ const GUIDES = [
         ],
       },
       {
+        h2: 'Cómo escribir el anuncio',
+        paragraphs: [
+          'Un anuncio vago («busco compositor») recibe pocas respuestas útiles. Uno concreto atrae a quien de verdad encaja y te ahorra conversaciones.',
+        ],
+        steps: [
+          'Di qué buscas: música, letra, las dos cosas o arreglos para algo que ya tienes.',
+          'Pon el estilo y una o dos canciones de referencia que suenen a lo que imaginas.',
+          'Cuenta para qué es: tu proyecto en solitario, tu banda, un concurso, un vídeo o un encargo.',
+          'Indica si es colaboración a medias o un encargo pagado, y si tienes plazo.',
+          'Si ya tienes algo (una letra, una melodía grabada con el móvil), dilo: ayuda mucho a quien te va a responder.',
+        ],
+      },
+      {
+        h2: 'Componer en equipo o por encargo',
+        paragraphs: [
+          'Hay dos formas habituales de trabajar. En la colaboración, los dos aportáis y la canción es de ambos: es lo normal entre músicos que empiezan o entre miembros de una banda. En el encargo, pagas por un trabajo concreto y acordáis qué derechos se ceden.',
+          'El precio de un encargo varía mucho según la experiencia de quien compone, si incluye maqueta o producción y el uso que vaya a tener la canción. Pide siempre un presupuesto cerrado que diga qué entra y qué no.',
+        ],
+      },
+      {
         h2: 'Qué pedir antes de empezar',
         bullets: [
           'Dos o tres trabajos anteriores en un estilo parecido al tuyo.',
@@ -434,10 +455,13 @@ const GUIDES = [
       { q: '¿Cómo encuentro a alguien que me escriba una canción?', a: 'Publica un anuncio con el estilo, una canción de referencia y el uso que le vas a dar, y pide escuchar trabajos anteriores antes de decidir.' },
       { q: '¿Quién es el dueño de una canción hecha por encargo?', a: 'Depende de lo que hayáis acordado. Quien la crea conserva por ley ciertos derechos, así que conviene dejar por escrito qué se cede y qué porcentaje corresponde a cada uno.' },
       { q: '¿Es lo mismo compositor que letrista?', a: 'No. El compositor crea la música y el letrista escribe la letra, aunque muchas veces es la misma persona.' },
+      { q: '¿Cuánto cobra un compositor de canciones?', a: 'No hay una tarifa fija: depende de su experiencia, de si entrega solo la composición o también maqueta y producción, y del uso que vaya a tener la canción. Pide un presupuesto cerrado y por escrito antes de empezar.' },
     ],
     links: [
       { href: '/feed?new=1', label: 'Publicar un anuncio en Se busca' },
       { href: '/musicos', label: 'Músicos por provincia' },
+      { href: '/busco/pianista', label: 'Pianistas' },
+      { href: '/busco/guitarrista', label: 'Guitarristas' },
       { href: '/guias/como-montar-una-banda', label: 'Guía: cómo montar una banda' },
     ],
   },
