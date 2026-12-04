@@ -1,6 +1,6 @@
 import { hasAuthHash, hasStoredSession } from './core/utils/stored-session';
 import { inject } from '@angular/core';
-import { Router, Routes, UrlSegment } from '@angular/router';
+import { Router, Routes, UrlSegment, UrlTree } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { isTunerSlug } from './features/tools/tuner/tuner-slugs';
 
@@ -17,11 +17,24 @@ const sectionRedirects: Routes = SECTION_TABS.map(tab => ({
   redirectTo: () => inject(Router).createUrlTree(['/search'], { queryParams: { tab } }),
 }));
 
+/**
+ * Only once per page load: if the stored session turns out to be dead, authGuard sends the
+ * user to /auth/login, and any later visit to "/" must show the landing instead of looping.
+ */
+let landingSkipped = false;
+export function skipLandingOnce(): true | UrlTree {
+  if (landingSkipped || !hasStoredSession() || hasAuthHash()) return true;
+  landingSkipped = true;
+  return inject(Router).createUrlTree(['/home']);
+}
+/** Tests only: forget that the landing was skipped. */
+export function resetLandingSkip(): void { landingSkipped = false; }
+
 export const routes: Routes = [
   {
     path: '',
     // A returning user goes straight to /home: no flash of the public landing while the session restores.
-    canMatch: [() => hasStoredSession() && !hasAuthHash() ? inject(Router).createUrlTree(['/home']) : true],
+    canMatch: [skipLandingOnce],
     loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent),
   },
   {
