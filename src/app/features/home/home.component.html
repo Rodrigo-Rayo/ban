@@ -90,11 +90,13 @@
                 <app-instrument-icon [instrument]="item.instrument"/>
               </span>
               <span class="flex-1 min-w-0">
-                <span class="font-display text-xl uppercase leading-tight line-clamp-2 [overflow-wrap:anywhere] group-hover:text-primary-500 transition-colors">{{ item.title }}</span>
-                <span class="flex items-center gap-2 mt-1 min-w-0">
+                <span class="flex items-start gap-2">
+                  <span class="flex-1 min-w-0 font-display text-xl uppercase leading-tight line-clamp-2 [overflow-wrap:anywhere] group-hover:text-primary-500 transition-colors">{{ item.title }}</span>
+                  @if (item.ago) { <span class="meta shrink-0 whitespace-nowrap pt-1">{{ item.ago }}</span> }
+                </span>
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
                   <span [class]="item.stampClass + ' shrink-0'">{{ item.stampLabel }}</span>
-                  <span class="meta truncate min-w-0">{{ item.meta }}</span>
-                  @if (item.ago) { <span class="meta shrink-0 whitespace-nowrap">{{ item.meta ? '· ' : '' }}{{ item.ago }}</span> }
+                  <span class="meta [overflow-wrap:anywhere]">{{ item.meta }}</span>
                 </span>
               </span>
               <app-icon name="arrow-right" [size]="18" class="shrink-0 text-ink-muted group-hover:text-primary-500 group-hover:translate-x-1 transition-transform"/>
