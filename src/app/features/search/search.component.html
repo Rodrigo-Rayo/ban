@@ -50,7 +50,7 @@
   <div class="page-wrap py-5">
 
     <!-- ══ Category toggles — mobile/tablet only: on desktop the masthead nav already lists them ══ -->
-    <nav class="flex lg:hidden gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap -mx-4 px-4" aria-label="Categorías de búsqueda">
+    <nav class="flex lg:hidden gap-1.5 overflow-x-auto no-scrollbar fade-edge-r -mx-4 px-4 [--fade-pad:1rem]" aria-label="Categorías de búsqueda">
       @for (tab of tabs; track tab.id) {
         <button type="button" (click)="setTab(tab.id)"
           [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
@@ -254,6 +254,9 @@
                 }
               </div>
             </a>
+            @if (nudgeAfter($index, musicians().length)) {
+              <app-signup-nudge headline="¿Te interesa alguien? Crea tu perfil y escríbele"/>
+            }
           }
         </div>
       }
@@ -304,6 +307,9 @@
                 }
               </div>
             </a>
+            @if (nudgeAfter($index, bands().length)) {
+              <app-signup-nudge headline="¿Te interesa alguien? Crea tu perfil y escríbele"/>
+            }
           }
         </div>
       }
@@ -349,6 +355,9 @@
                 }
               </div>
             </a>
+            @if (nudgeAfter($index, venues().length)) {
+              <app-signup-nudge headline="¿Te interesa alguien? Crea tu perfil y escríbele"/>
+            }
           }
         </div>
       }
@@ -416,6 +425,9 @@
                 }
               </div>
             </a>
+            @if (nudgeAfter($index, teachers().length)) {
+              <app-signup-nudge headline="¿Te interesa alguien? Crea tu perfil y escríbele"/>
+            }
           }
         </div>
       }
@@ -474,6 +486,9 @@
                 }
               </div>
             </a>
+            @if (nudgeAfter($index, rehearsals().length)) {
+              <app-signup-nudge headline="¿Te interesa alguien? Crea tu perfil y escríbele"/>
+            }
           }
         </div>
       }

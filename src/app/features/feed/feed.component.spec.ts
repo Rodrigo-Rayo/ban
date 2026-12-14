@@ -1,5 +1,6 @@
 import { MediaFeaturesService } from '../../core/services/media-features.service';
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { Location } from '@angular/common';
@@ -85,6 +86,7 @@ describe('FeedComponent', () => {
       loadUserProfile: jasmine.createSpy('loadUserProfile').and.returnValue(Promise.resolve()),
       userProfileData: jasmine.createSpy('userProfileData').and.returnValue(null),
       userProfileType: jasmine.createSpy('userProfileType').and.returnValue(''),
+      isLoggedIn: signal(true),
     };
 
     toastSpy   = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
@@ -524,6 +526,19 @@ describe('FeedComponent', () => {
       component.newPost.text = 'Busco banda';
       component.newPost.title = '';
       expect(component.canPublish()).toBeTrue();
+    });
+  });
+
+  describe('sign-up nudge', () => {
+    it('visitors see it once, after the 6th ad, only when more than 6 ads are listed', () => {
+      authSpy.isLoggedIn.set(false);
+      expect([0, 5, 6, 19].filter(i => component.nudgeAfter(i, 20))).toEqual([5]);
+      expect(component.nudgeAfter(5, 6)).toBeFalse();
+    });
+
+    it('signed-in users never see it', () => {
+      authSpy.isLoggedIn.set(true);
+      expect(component.nudgeAfter(5, 20)).toBeFalse();
     });
   });
 

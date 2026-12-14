@@ -17,8 +17,14 @@ const musician = {
 };
 
 /** Renders the real template to check the contact/owner affordances. */
-async function render(sessionUserId: string | null, data: object = musician) {
-  const builder: any = { select: () => builder, eq: () => builder, maybeSingle: () => Promise.resolve({ data, error: null }) };
+async function render(sessionUserId: string | null, data: object = musician,
+                      similar: { data: unknown; error: unknown } = { data: [], error: null }) {
+  const builder: any = {
+    select: () => builder, eq: () => builder, neq: () => builder, ilike: () => builder, order: () => builder, limit: () => builder,
+    maybeSingle: () => Promise.resolve({ data, error: null }),
+    // Awaited list query: 'Musicos parecidos'.
+    then: (ok: any, ko: any) => Promise.resolve(similar).then(ok, ko),
+  };
   await TestBed.configureTestingModule({
     imports: [MusicianProfileComponent],
     providers: [
@@ -87,6 +93,25 @@ describe('MusicianProfileComponent (rendered)', () => {
     const labels = Array.from(el.querySelectorAll('dt')).map(dt => dt.textContent?.trim());
     expect(labels).not.toContain('Instrumento');
     expect(labels).not.toContain('Ciudad');
+  });
+
+  it('lists similar musicians as links to their profiles', async () => {
+    const rows = [{ id: 'm-2', name: 'Lola', instrument: 'Batería', city: 'Madrid', avatar_url: null }];
+    const el = await render('visitor-1', musician, { data: rows, error: null });
+    expect(el.textContent).toContain('Músicos parecidos');
+    const link = el.querySelector('a[href="/musicians/m-2"]');
+    expect(link?.textContent).toContain('Lola');
+    expect(link?.textContent).toContain('Batería · Madrid');
+  });
+
+  it('hides the similar musicians when the query fails', async () => {
+    const el = await render('visitor-1', musician, { data: null, error: { message: 'boom' } });
+    expect(el.textContent).not.toContain('Músicos parecidos');
+  });
+
+  it('shows a compact blank-poster note when there is no bio', async () => {
+    const el = await render('visitor-1', { ...musician, description: '' });
+    expect(el.textContent).toContain('Cartel en blanco');
   });
 });
 

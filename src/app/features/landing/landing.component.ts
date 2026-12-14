@@ -33,9 +33,16 @@ export class LandingComponent implements OnInit {
   private auth = inject(AuthService);
   private router = inject(Router);
 
-  /** Curated teasers; each block is hidden while empty. */
+  /**
+   * Curated teasers, right under the hero. They arrive after first paint, so until
+   * `teasersLoaded` each list shows skeleton rows of the exact height of a real row
+   * (fixed row height + 4-row min-height in the template): nothing below moves (CLS).
+   * After loading, an empty list is hidden.
+   */
   vacancies = signal<LandingVacancy[]>([]);
   people = signal<LandingPerson[]>([]);
+  teasersLoaded = signal(false);
+  readonly skeletonRows = [1, 2, 3, 4];
 
   /**
    * Plain links to the server-rendered province pages: the home is the page Google trusts most.
@@ -101,10 +108,13 @@ export class LandingComponent implements OnInit {
           .select('id, name, city, instrument, avatar_url')
           .order('created_at', { ascending: false }).limit(4),
       ]);
-      this.vacancies.set((vac.data || []) as unknown as LandingVacancy[]);
+      const vacancies = (vac.data || []) as unknown as LandingVacancy[];
+      this.vacancies.set(vacancies.filter(v => !!v.bands));
       this.people.set((ppl.data || []) as unknown as LandingPerson[]);
     } catch {
       // Teasers are non-critical — the landing renders fine without them
+    } finally {
+      this.teasersLoaded.set(true);
     }
   }
 }

@@ -9,6 +9,7 @@ import { User } from '@supabase/supabase-js';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { VacanciesService, OpenVacancy } from '../../core/services/vacancies.service';
 import { AuthService } from '../../core/services/auth.service';
+import { SignupNudgeComponent, signupNudgeAt } from '../../shared/components/signup-nudge/signup-nudge.component';
 import { ToastService } from '../../core/services/toast.service';
 import { SeoService } from '../../core/services/seo.service';
 import { Post, PostType } from '../../core/models';
@@ -81,7 +82,7 @@ export function mergeSeBusca(posts: Post[], vacancies: OpenVacancy[], morePosts:
 
 @Component({
     selector: 'app-feed',
-    imports: [PlacePickerComponent, PlaceFilterComponent, FormsModule, RouterLink, IconComponent, PostAlertsComponent, InstrumentIconComponent],
+    imports: [PlacePickerComponent, PlaceFilterComponent, FormsModule, RouterLink, IconComponent, PostAlertsComponent, InstrumentIconComponent, SignupNudgeComponent],
     templateUrl: './feed.component.html'
 })
 export class FeedComponent implements OnInit {
@@ -106,6 +107,11 @@ export class FeedComponent implements OnInit {
   get gigMinDate(): string { return localToday(); }
   get gigMaxDate(): string { return addDaysISO(localToday(), GIG_MAX_DAYS_AHEAD); }
   private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
+
+  /** Visitors get one "crea tu perfil" block after the 6th ad of a longer list. */
+  nudgeAfter(index: number, total: number): boolean {
+    return signupNudgeAt(index, total, this.auth.isLoggedIn());
+  }
 
   posts = signal<Post[]>([]);
   loading = signal(true);

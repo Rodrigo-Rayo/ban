@@ -1,7 +1,9 @@
 import { HubLinkComponent } from '../../../shared/components/hub-link/hub-link.component';
 import { ProfileContactComponent } from '../../../shared/components/profile-contact/profile-contact.component';
 import { ReportLinkComponent } from '../../../shared/components/report-link/report-link.component';
-import { ChangeDetectionStrategy, Component, inject, signal, computed, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { skip } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { SupabaseService } from '../../../core/services/supabase.service';
@@ -11,7 +13,7 @@ import { SeoService } from '../../../core/services/seo.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { AvatarUploadComponent } from '../../../shared/components/avatar-upload/avatar-upload.component';
-import { avatarColor, imageSrc } from '../../../core/utils/display.utils';
+import { avatarColor, avatarSrc, imageSrc } from '../../../core/utils/display.utils';
 import { parseList } from '../../../core/utils/list';
 import { joinWeekdays } from '../../../core/utils/weekdays';
 
@@ -25,6 +27,7 @@ import { StoryButtonComponent } from '../../../shared/components/story-button/st
 import { ShareCard, slugFile } from '../../../core/utils/share-card';
 import { BandInvitesService, MemberBand } from '../../../core/services/band-invites.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
+import { SimilarMusician, loadSimilarMusicians } from './similar-musicians';
 
 /** Columns rendered by the profile page (avoid select('*')). */
 const MUSICIAN_COLUMNS = 'id, user_id, name, instrument, genre, city, description, avatar_url, experience, influences, availability_days, availability_slots, instagram_url, soundcloud_url, spotify_url, website_url, youtube_url';
@@ -37,6 +40,7 @@ const MUSICIAN_COLUMNS = 'id, user_id, name, instrument, genre, city, descriptio
 })
 export class MusicianProfileComponent implements OnInit {
   readonly imageSrc = imageSrc;
+  readonly avatarSrc = avatarSrc;
   /** Long names get smaller type so they do not cover the photo. */
   readonly posterNameSize = posterNameSize;
   readonly avatarColor = avatarColor;
@@ -55,9 +59,14 @@ export class MusicianProfileComponent implements OnInit {
   private readonly invitesProbe = this.features.has('bandInvites');
   private invites = inject(BandInvitesService);
   private confirm = inject(ConfirmService);
+  private destroyRef = inject(DestroyRef);
+  /** Bumped on every load so a slow earlier profile never overwrites a newer one. */
+  private loadRun = 0;
   /** Bands this musician joined through an invite ("Toca en"). */
   readonly memberBands = signal<MemberBand[]>([]);
   readonly leaving = signal<string | null>(null);
+  /** "Músicos parecidos": same city and first instrument; empty (hidden) until loaded or on error. */
+  readonly similar = signal<SimilarMusician[]>([]);
 
   musician = signal<Musician | null>(null);
   availabilityDays = computed(() => parseList(this.musician()?.availability_days));
@@ -125,7 +134,26 @@ export class MusicianProfileComponent implements OnInit {
   }
 
   async ngOnInit() {
-    const id = this.route.snapshot.paramMap.get('id');
+    // Same route, other id (a "Músicos parecidos" link): Angular reuses this component.
+    this.route.paramMap?.pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(p => void this.load(p.get('id')));
+    await this.load(this.route.snapshot.paramMap.get('id'));
+  }
+
+  private resetForNewProfile() {
+    this.loading.set(true);
+    this.musician.set(null);
+    this.memberBands.set([]);
+    this.similar.set([]);
+    this.isFav.set(false);
+    this.avatarError.set(false);
+    this.msgError.set(null);
+    this.linkShared.set(false);
+  }
+
+  private async load(id: string | null) {
+    const run = ++this.loadRun;
+    if (run > 1) this.resetForNewProfile();
     if (!id) { this.loading.set(false); return; }
     try {
       // gives_lessons is only named once the column exists (cached per session).
@@ -135,8 +163,10 @@ export class MusicianProfileComponent implements OnInit {
         this.supabase.client.from('musicians').select(columns).eq('id', id).maybeSingle<Musician>(),
         this.supabase.auth.getSession(),
       ]);
+      if (run !== this.loadRun) return;
       this.musician.set(data as Musician | null);
       if (data?.user_id) void this.loadBands(data.user_id);
+      if (data) void this.loadSimilar(data);
       if (data) {
         this.seo.setProfile(data.name, 'musician', data.city, data.description, data.avatar_url ?? undefined, undefined, data.instrument);
         this.seo.injectJsonLd({
@@ -159,16 +189,33 @@ export class MusicianProfileComponent implements OnInit {
     } catch {
       // Profile not found: musician() stays null and the template shows the empty state.
       // If it was a real network error, inform the user.
-      this.toast.error('No se pudo cargar el perfil. Recarga la página.');
+      if (run === this.loadRun) this.toast.error('No se pudo cargar el perfil. Recarga la página.');
     } finally {
-      this.loading.set(false);
+      if (run === this.loadRun) this.loading.set(false);
     }
   }
 
   private async loadBands(userId: string) {
     if (!(await this.invitesProbe)) return;
     const bands = await this.invites.bandsOf(userId).catch(() => []);
+    if (this.musician()?.user_id !== userId) return; // another profile is on screen now
     this.memberBands.set(bands.filter(b => !!b.bands));
+  }
+
+  /** Runs after the profile is shown; any failure just leaves the section hidden. */
+  async loadSimilar(m: Pick<Musician, 'id' | 'city' | 'instrument'>): Promise<void> {
+    try {
+      const rows = await loadSimilarMusicians(this.supabase.client, m);
+      // The visitor may have moved on to another profile meanwhile.
+      if (this.musician()?.id === m.id) this.similar.set(rows);
+    } catch {
+      this.similar.set([]);
+    }
+  }
+
+  similarLine(s: SimilarMusician): string {
+    // Long instrument lists would wrap the row: the first two say enough.
+    return [parseList(s.instrument).slice(0, 2).join(', '), s.city].filter(Boolean).join(' · ');
   }
 
   bandLine(b: MemberBand): string {

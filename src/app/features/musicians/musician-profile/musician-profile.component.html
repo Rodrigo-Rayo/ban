@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-dark-900 pb-cta-safe" style="padding-top:64px">
+<div class="min-h-screen bg-dark-900 pb-8" style="padding-top:64px">
 
   <div class="border-b-2 border-ink bg-dark-800 px-4 sm:px-6 lg:px-10">
     <a routerLink="/search" [queryParams]="{tab:'musicians'}"
@@ -42,7 +42,7 @@
       <section aria-label="Cartel">
         <div class="relative overflow-hidden profile-cover border-2 border-ink aspect-square sm:aspect-auto sm:h-[400px] lg:h-auto lg:aspect-[4/5]">
           @if (musician()!.avatar_url && !avatarError()) {
-            <img [src]="imageSrc(musician()!.avatar_url, 828)" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-50"/>
+            <img [src]="imageSrc(musician()!.avatar_url, 96)" alt="" aria-hidden="true" fetchpriority="low" decoding="async" class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-50"/>
             <img [src]="imageSrc(musician()!.avatar_url, 828)" alt="" class="absolute inset-0 w-full h-full object-contain contrast-105" fetchpriority="high" (error)="avatarError.set(true)"/>
           } @else {
             <span aria-hidden="true" class="absolute inset-0 flex items-center justify-center font-display text-[11rem] sm:text-[14rem] leading-none text-poster-paper/10 select-none">{{ musician()!.name.slice(0,1).toUpperCase() }}</span>
@@ -220,10 +220,34 @@
         }
 
         @if (!musician()!.description && !musician()!.influences && !hasLinks() && !isOwner()) {
-          <div class="border-2 border-dashed border-ink px-5 py-10 text-center">
-            <p class="font-display text-2xl">Cartel en blanco</p>
-            <p class="text-sm text-ink-muted mt-1">Este músico aún no ha escrito su presentación.</p>
+          <p class="border-2 border-dashed border-ink/40 px-4 py-3 text-sm text-ink-muted">
+            <span class="block font-mono text-[11px] font-bold uppercase tracking-wide text-ink">Cartel en blanco</span>
+            <span class="block mt-0.5">Este músico aún no ha escrito su presentación.</span>
+          </p>
+        }
+
+        @if (similar().length > 0) {
+        <section aria-labelledby="similar-title">
+          <div class="flex items-center justify-between gap-3 border-t border-dark-600 pt-3 mb-3">
+            <h2 id="similar-title" class="font-display text-2xl leading-none">Músicos parecidos</h2>
           </div>
+          <ul>
+            @for (s of similar(); track s.id) {
+              <li class="py-2.5 border-b border-ink/15 first:pt-0">
+                <a [routerLink]="['/musicians', s.id]" class="flex items-center gap-3 min-w-0 min-h-[44px] group">
+                  <span class="avatar w-10 h-10 shrink-0 overflow-hidden border-2 border-ink text-sm" [style.background]="s.avatar_url ? null : avatarColor(s.name)">
+                    @if (s.avatar_url) { <img [src]="avatarSrc(s.avatar_url, 96)" alt="" width="40" height="40" class="w-full h-full object-cover" loading="lazy" decoding="async"/> }
+                    @else { {{ s.name.slice(0, 2) }} }
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block font-display text-xl uppercase leading-tight group-hover:text-primary-500 [overflow-wrap:anywhere]">{{ s.name }}</span>
+                    <span class="block text-xs text-ink-muted [overflow-wrap:anywhere]">{{ similarLine(s) }}</span>
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
         }
       </div>
     </div>

@@ -11,15 +11,13 @@
     </h1>
   </div>
 
-  <div class="mt-6 grid lg:grid-cols-[1fr_auto] gap-6 items-end">
-    <p class="text-base sm:text-lg text-ink max-w-xl leading-relaxed">
-      Músicos, bandas, salas, clases y locales de ensayo en un solo cartel.
-      Ves un perfil, escribes, tocáis.
-    </p>
-    <div class="flex flex-col sm:flex-row gap-3">
-      <a routerLink="/auth/register" class="btn-primary px-8 py-3.5 text-sm min-h-[48px]">Crear perfil gratis</a>
-      <a routerLink="/search" class="btn-secondary px-8 py-3.5 text-sm min-h-[48px]">Explorar</a>
-    </div>
+  <p class="mt-6 text-base sm:text-lg text-ink max-w-xl leading-relaxed">
+    Músicos, bandas, salas, clases y locales de ensayo en un solo cartel.
+    Ves un perfil, escribes, tocáis.
+  </p>
+  <div class="mt-6 flex flex-col sm:flex-row sm:justify-start gap-3">
+    <a routerLink="/auth/register" class="btn-primary px-8 py-3.5 text-sm min-h-[48px]">Crear perfil gratis</a>
+    <a routerLink="/search" class="btn-secondary px-8 py-3.5 text-sm min-h-[48px]">Explorar</a>
   </div>
   <p class="mt-4 text-sm text-ink-muted">
     ¿Ya tienes cuenta?
@@ -27,77 +25,108 @@
   </p>
 </section>
 
-<!-- CÓMO FUNCIONA ────────────────────────────────────── -->
-<section class="bg-ink text-poster-paper border-y-2 border-ink">
-  <div class="px-4 sm:px-8 lg:px-14 py-14 lg:py-20 max-w-7xl mx-auto">
-    <p class="font-mono text-xs font-bold uppercase tracking-wide text-poster-yellow mb-3">Cómo funciona</p>
-    <h2 class="text-5xl lg:text-7xl leading-[1.15] mb-10">Simple. <span class="text-poster-yellow">Directo.</span></h2>
-    <ol class="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
-      @for (step of steps; track step.n) {
-        <li class="border-t-2 border-poster-paper pt-3">
-          <span class="font-display text-5xl leading-none text-primary-400" aria-hidden="true">{{ step.n }}</span>
-          <h3 class="font-display text-2xl uppercase leading-tight mt-3 mb-1">{{ step.title }}</h3>
-          <p class="text-sm leading-relaxed text-poster-paper/85">{{ step.desc }}</p>
-        </li>
-      }
-    </ol>
-  </div>
-</section>
+<!-- TEASERS · contenido real nada más pasar el hero. Llegan tras la primera pintura: mientras
+     tanto cada lista muestra 4 filas esqueleto de la misma altura fija (h-[68px]) y la lista
+     reserva 4 filas (min-h), así nada de lo que hay debajo se mueve (CLS). -->
+@if (!teasersLoaded() || vacancies().length > 0 || people().length > 0) {
+  <section class="px-4 sm:px-8 lg:px-14 pt-4 lg:pt-8 pb-14 lg:pb-20 max-w-7xl mx-auto" aria-label="Lo que se cuece ahora" [attr.aria-busy]="!teasersLoaded()">
+    <div class="grid grid-cols-1 gap-10 lg:gap-14" [class.lg:grid-cols-2]="!teasersLoaded() || (vacancies().length > 0 && people().length > 0)">
 
-<!-- TEASERS · contenido real, solo si hay datos. Llega tras la primera pintura: va bajo «Cómo funciona» para no mover la primera pantalla -->
-@if (vacancies().length > 0 || people().length > 0) {
-  <section class="px-4 sm:px-8 lg:px-14 pt-14 lg:pt-20 max-w-7xl mx-auto" aria-label="Lo que se cuece ahora">
-    <div class="grid grid-cols-1 gap-10 lg:gap-14" [class.lg:grid-cols-2]="vacancies().length > 0 && people().length > 0">
-
-      @if (vacancies().length > 0) {
+      @if (!teasersLoaded() || vacancies().length > 0) {
         <div class="min-w-0">
           <div class="rule-label">
             <span>Se busca</span>
             <a routerLink="/feed" [queryParams]="{ver:'bandas'}" class="underline min-h-[44px] inline-flex items-center">Ver todo en Se busca</a>
           </div>
           <h2 class="text-4xl lg:text-5xl leading-[1.15] mt-1 mb-2">Bandas que<br>necesitan gente</h2>
-          @for (v of vacancies(); track v.id; let i = $index) {
-            @if (v.bands; as b) {
-              <a [routerLink]="['/bands', b.id]" class="flex items-center gap-3 py-3 border-b border-ink/15 min-h-[56px] group">
-                <span class="font-mono text-xs font-bold text-ink-muted w-5 shrink-0">0{{ i + 1 }}</span>
-                <span class="flex-1 min-w-0">
-                  <span class="block font-display text-xl uppercase leading-tight truncate group-hover:text-primary-500 transition-colors">{{ b.name }}</span>
-                  <span class="block text-sm text-ink-muted truncate">{{ v.genre || b.genre }}@if (b.city) { · {{ b.city }}}</span>
-                </span>
-                <span class="tag-accent shrink-0">Busca {{ v.instrument }}</span>
-              </a>
+          <div class="min-h-[272px]" data-teaser-list>
+            @if (teasersLoaded()) {
+              @for (v of vacancies(); track v.id; let i = $index) {
+                @if (v.bands; as b) {
+                  <a [routerLink]="['/bands', b.id]" class="flex items-center gap-3 h-[68px] border-b border-ink/15 group" data-teaser-row>
+                    <span class="font-mono text-xs font-bold text-ink-muted w-5 shrink-0">0{{ i + 1 }}</span>
+                    <span class="flex-1 min-w-0">
+                      <span class="block font-display text-xl uppercase leading-tight truncate group-hover:text-primary-500 transition-colors">{{ b.name }}</span>
+                      <span class="block text-sm text-ink-muted truncate">{{ v.genre || b.genre }}@if (b.city) { · {{ b.city }}}</span>
+                    </span>
+                    <span class="tag-accent shrink-0">Busca {{ v.instrument }}</span>
+                  </a>
+                }
+              }
+            } @else {
+              @for (n of skeletonRows; track n) {
+                <div class="flex items-center gap-3 h-[68px] border-b border-ink/15 animate-pulse" aria-hidden="true" data-teaser-row>
+                  <span class="font-mono text-xs font-bold text-ink-muted/40 w-5 shrink-0">0{{ n }}</span>
+                  <span class="flex-1 min-w-0 space-y-2">
+                    <span class="block h-5 w-2/3 bg-ink/10"></span>
+                    <span class="block h-3.5 w-1/3 bg-ink/10"></span>
+                  </span>
+                  <span class="block h-6 w-24 bg-ink/10 shrink-0"></span>
+                </div>
+              }
             }
-          }
+          </div>
         </div>
       }
 
-      @if (people().length > 0) {
+      @if (!teasersLoaded() || people().length > 0) {
         <div class="min-w-0">
           <div class="rule-label">
             <span>Recién llegados</span>
             <a routerLink="/search" [queryParams]="{tab:'musicians'}" class="underline min-h-[44px] inline-flex items-center">Ver músicos</a>
           </div>
           <h2 class="text-4xl lg:text-5xl leading-[1.15] mt-1 mb-2">Gente que<br>ya está dentro</h2>
-          @for (m of people(); track m.id) {
-            <a [routerLink]="['/musicians', m.id]" class="flex items-center gap-3 py-2.5 border-b border-ink/15 min-h-[56px] group">
-              <span class="avatar w-11 h-11 text-lg overflow-hidden" [style.background]="m.avatar_url ? null : avatarColor(m.name)">
-                @if (m.avatar_url) {
-                  <img [src]="imageSrc(m.avatar_url, 96)" alt="" class="w-full h-full object-cover" loading="lazy"/>
-                } @else {
-                  {{ m.name.slice(0,2) }}
-                }
-              </span>
-              <span class="flex-1 min-w-0">
-                <span class="block font-bold text-sm truncate group-hover:text-primary-500 transition-colors">{{ m.name }}</span>
-                <span class="block text-sm text-ink-muted truncate">{{ m.instrument }}@if (m.city) { · {{ m.city }}}</span>
-              </span>
-            </a>
-          }
+          <div class="min-h-[272px]" data-teaser-list>
+            @if (teasersLoaded()) {
+              @for (m of people(); track m.id) {
+                <a [routerLink]="['/musicians', m.id]" class="flex items-center gap-3 h-[68px] border-b border-ink/15 group" data-teaser-row>
+                  <span class="avatar w-11 h-11 text-lg overflow-hidden" [style.background]="m.avatar_url ? null : avatarColor(m.name)">
+                    @if (m.avatar_url) {
+                      <img [src]="imageSrc(m.avatar_url, 96)" alt="" width="44" height="44" class="w-full h-full object-cover" loading="lazy"/>
+                    } @else {
+                      {{ m.name.slice(0,2) }}
+                    }
+                  </span>
+                  <span class="flex-1 min-w-0">
+                    <span class="block font-bold text-sm truncate group-hover:text-primary-500 transition-colors">{{ m.name }}</span>
+                    <span class="block text-sm text-ink-muted truncate">{{ m.instrument }}@if (m.city) { · {{ m.city }}}</span>
+                  </span>
+                </a>
+              }
+            } @else {
+              @for (n of skeletonRows; track n) {
+                <div class="flex items-center gap-3 h-[68px] border-b border-ink/15 animate-pulse" aria-hidden="true" data-teaser-row>
+                  <span class="block w-11 h-11 bg-ink/10 shrink-0"></span>
+                  <span class="flex-1 min-w-0 space-y-2">
+                    <span class="block h-3.5 w-1/2 bg-ink/10"></span>
+                    <span class="block h-3.5 w-1/3 bg-ink/10"></span>
+                  </span>
+                </div>
+              }
+            }
+          </div>
         </div>
       }
     </div>
   </section>
 }
+
+<!-- CÓMO FUNCIONA · compacto en móvil (2x2), fila de 4 en escritorio ─────── -->
+<section class="bg-ink text-poster-paper border-y-2 border-ink">
+  <div class="px-4 sm:px-8 lg:px-14 py-10 lg:py-20 max-w-7xl mx-auto">
+    <p class="font-mono text-xs font-bold uppercase tracking-wide text-poster-yellow mb-3">Cómo funciona</p>
+    <h2 class="text-4xl lg:text-7xl leading-[1.15] mb-6 lg:mb-10">Simple. <span class="text-poster-yellow">Directo.</span></h2>
+    <ol class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-8 gap-y-6 lg:gap-y-8">
+      @for (step of steps; track step.n) {
+        <li class="border-t-2 border-poster-paper pt-2 lg:pt-3">
+          <span class="font-display text-2xl lg:text-5xl leading-none text-primary-400" aria-hidden="true">{{ step.n }}</span>
+          <h3 class="font-display text-lg lg:text-2xl uppercase leading-tight mt-1.5 lg:mt-3 mb-1">{{ step.title }}</h3>
+          <p class="text-xs sm:text-sm leading-snug lg:leading-relaxed text-poster-paper/85">{{ step.desc }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
 
 <!-- ¿QUÉ BUSCAS? ─────────────────────────────────────── -->
 <section class="px-4 sm:px-8 lg:px-14 py-14 lg:py-20 max-w-7xl mx-auto" aria-labelledby="que-buscas">

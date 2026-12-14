@@ -42,7 +42,7 @@
       <section aria-label="Cartel">
         <div class="relative overflow-hidden profile-cover border-2 border-ink aspect-square sm:aspect-auto sm:h-[400px] lg:h-auto lg:aspect-[4/5]">
           @if (space()!.avatar_url && !avatarError()) {
-            <img [src]="imageSrc(space()!.avatar_url, 828)" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-50"/>
+            <img [src]="imageSrc(space()!.avatar_url, 96)" alt="" aria-hidden="true" fetchpriority="low" decoding="async" class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-50"/>
             <img [src]="imageSrc(space()!.avatar_url, 828)" alt="" class="absolute inset-0 w-full h-full object-contain contrast-105" fetchpriority="high" (error)="avatarError.set(true)"/>
           } @else {
             <span aria-hidden="true" class="absolute inset-0 flex items-center justify-center font-display text-[11rem] sm:text-[14rem] leading-none text-poster-paper/10 select-none">{{ space()!.name.slice(0,1).toUpperCase() }}</span>

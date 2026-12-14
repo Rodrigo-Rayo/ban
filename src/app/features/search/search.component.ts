@@ -17,6 +17,8 @@ import { localToday } from '../../core/utils/date';
 import { parseList } from '../../core/utils/list';
 import { ListPipe } from '../../shared/pipes/list.pipe';
 import { MediaFeaturesService } from '../../core/services/media-features.service';
+import { AuthService } from '../../core/services/auth.service';
+import { SignupNudgeComponent, signupNudgeAt } from '../../shared/components/signup-nudge/signup-nudge.component';
 
 type SearchType = 'musicians' | 'bands' | 'venues' | 'events' | 'teachers' | 'rehearsal';
 
@@ -30,7 +32,7 @@ interface RehearsalResult { id: string; name: string; city: string; avatar_url: 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-search',
-    imports: [FormsModule, RouterLink, CommonModule, ListPipe, AgendaBoardComponent, PlaceFilterComponent],
+    imports: [FormsModule, RouterLink, CommonModule, ListPipe, AgendaBoardComponent, PlaceFilterComponent, SignupNudgeComponent],
     templateUrl: './search.component.html'
 })
 export class SearchComponent implements OnInit, OnDestroy {
@@ -42,6 +44,12 @@ export class SearchComponent implements OnInit, OnDestroy {
   private supabase = inject(SupabaseService);
   private seo = inject(SeoService);
   private features = inject(MediaFeaturesService);
+  private auth = inject(AuthService);
+
+  /** Visitors get one "crea tu perfil" block after the 6th result of a longer list. */
+  nudgeAfter(index: number, total: number): boolean {
+    return signupNudgeAt(index, total, this.auth.isLoggedIn());
+  }
 
   activeTab = signal<SearchType>('musicians');
   searchQuery = signal('');

@@ -6,6 +6,7 @@ import { SearchComponent } from './search.component';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { SeoService } from '../../core/services/seo.service';
 import { MediaFeaturesService } from '../../core/services/media-features.service';
+import { AuthService } from '../../core/services/auth.service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function builder(rows: unknown[] = []): any {
@@ -21,6 +22,7 @@ describe('SearchComponent', () => {
   let navigate: jasmine.Spy;
   let gigsColumn: boolean;
   let last: ReturnType<typeof builder>;
+  const loggedIn = signal(false);
 
   async function create(query: Record<string, string>) {
     params = new BehaviorSubject(query);
@@ -34,6 +36,7 @@ describe('SearchComponent', () => {
         { provide: Router, useValue: { navigate } },
         { provide: SupabaseService, useValue: { auth: { getUser: () => Promise.resolve({ data: { user: null } }) }, client: { from } } },
         { provide: SeoService, useValue: { set: () => {} } },
+        { provide: AuthService, useValue: { isLoggedIn: loggedIn } },
         { provide: MediaFeaturesService, useValue: { has: () => Promise.resolve(gigsColumn), state: () => signal(gigsColumn).asReadonly() } },
       ],
     });
@@ -44,7 +47,19 @@ describe('SearchComponent', () => {
     return c;
   }
 
-  beforeEach(() => { gigsColumn = true; });
+  beforeEach(() => { gigsColumn = true; loggedIn.set(false); });
+
+  it('shows visitors one sign-up nudge, after the 6th result, only in lists longer than 6', async () => {
+    const c = await create({ tab: 'musicians' });
+    expect([0, 4, 5, 6, 29].filter(i => c.nudgeAfter(i, 30))).toEqual([5]);
+    expect(c.nudgeAfter(5, 6)).toBeFalse();
+  });
+
+  it('never shows the sign-up nudge to a signed-in user', async () => {
+    const c = await create({ tab: 'musicians' });
+    loggedIn.set(true);
+    expect(c.nudgeAfter(5, 30)).toBeFalse();
+  });
 
   it('an empty province suggests the provinces next to it that have musicians', async () => {
     const c = await create({ tab: 'musicians', city: 'Sevilla' });
@@ -114,6 +129,7 @@ describe('SearchComponent on a slow first load', () => {
   let params: BehaviorSubject<Record<string, string>>;
   let navigate: jasmine.Spy;
   let resolveUser: (v: { data: { user: { id: string } | null } }) => void;
+  const loggedIn = signal(false);
 
   function create(query: Record<string, string>) {
     params = new BehaviorSubject(query);
@@ -126,6 +142,7 @@ describe('SearchComponent on a slow first load', () => {
         { provide: Router, useValue: { navigate } },
         { provide: SupabaseService, useValue: { auth: { getUser: () => pendingUser }, client: { from: () => builder() } } },
         { provide: SeoService, useValue: { set: () => {} } },
+        { provide: AuthService, useValue: { isLoggedIn: loggedIn } },
         { provide: MediaFeaturesService, useValue: { has: () => Promise.resolve(true), state: () => signal(true).asReadonly() } },
       ],
     });

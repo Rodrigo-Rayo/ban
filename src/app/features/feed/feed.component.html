@@ -219,7 +219,7 @@
 
     <!-- ── LOADING SKELETON: first load only, shaped like the cards so nothing jumps ── -->
     @if (loading() && !loadedOnce()) {
-      <ul class="flex flex-col border-t border-ink/20" role="status" aria-label="Cargando anuncios…">
+      <ul class="flex flex-col lg:grid lg:grid-cols-2 lg:gap-x-10 border-t border-ink/20" role="status" aria-label="Cargando anuncios…">
         @for (i of [1,2,3,4]; track i) {
           <li class="border-b border-ink/15 px-1 sm:px-3 py-4 animate-pulse" aria-hidden="true">
             <div class="flex items-center justify-between gap-3">
@@ -277,7 +277,7 @@
           </div>
         }
       } @else {
-        <ul class="flex flex-col border-t border-ink/20">
+        <ul class="flex flex-col lg:grid lg:grid-cols-2 lg:gap-x-10 border-t border-ink/20">
           @for (item of items(); track item.kind + item.id) {
             <li class="border-b border-ink/15 last:border-b-0 hover:bg-dark-800 transition-colors duration-150">
               <a [routerLink]="item.kind === 'vacancy' ? ['/bands', item.vacancy.bands.id] : ['/posts', item.post.id]"
@@ -318,6 +318,11 @@
                 </div>
               }
             </li>
+            @if (nudgeAfter($index, items().length)) {
+              <li class="col-span-full py-4 border-b border-ink/15">
+                <app-signup-nudge headline="¿Encaja contigo? Crea tu perfil y responde al anuncio"/>
+              </li>
+            }
           }
         </ul>
       }
